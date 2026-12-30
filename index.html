@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#141514"><title>Distress Studio — Apparel Texture Editor</title><meta name="description" content="Apply original distress texture masks to print-ready artwork and export transparent PNGs."><link rel="stylesheet" href="styles.css"></head>
+<body>
+<header class="topbar">
+  <div class="brand"><div class="brandmark"><svg viewBox="0 0 32 32" width="29" height="29" fill="none"><path d="M6 7h11l9 9-9 9H6V7Z" stroke="currentColor" stroke-width="2.3"/><path d="m12 6 6 21M5 14l23 4M8 24l15-15" stroke="currentColor" stroke-width="1.6"/></svg></div><div><strong>distress<span>studio.</span></strong><small>PRINT TEXTURE EDITOR</small></div></div>
+  <div class="topactions"><button class="ghost" id="uploadBtn"><svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg><span>Upload PNG</span></button><button class="primary" id="exportBtn"><svg viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span>Export PNG</span></button></div>
+  <input id="artInput" type="file" accept="image/png,.png" hidden>
+</header>
+<main class="workspace">
+<aside class="library" aria-label="Texture library">
+  <div class="library-head"><div class="section-title"><h1>Textures</h1><span class="count" id="totalCount">80</span></div><p>Choose a look to apply to your artwork.</p><div class="search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="Search textures" aria-label="Search textures" id="search"></div>
+  <div class="filter-row"><select id="category" aria-label="Texture category"></select><button class="iconbtn favorite-filter" id="favoritesBtn" aria-label="Show favorites" title="Show favorites">☆</button></div>
+  <div class="library-options"><span id="resultsCount">80 textures</span><label class="switch-label"><input type="checkbox" id="artThumbs"><span>On artwork</span></label></div></div>
+  <div id="textureGrid" class="texture-grid"></div>
+  <div class="library-bottom"><button class="secondary wide" id="customBtn"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg> Import custom texture</button><input id="customInput" type="file" accept="image/png,image/jpeg,image/webp" hidden></div>
+</aside>
+<section class="stage" aria-label="Artwork preview">
+  <div class="stage-head"><div class="file-meta"><span class="file-icon"><svg viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v6h5M8 17l4-4 3 3 2-2"/></svg></span><div><strong id="fileName">desert-supply.png</strong><small id="fileSize">3000 × 3000 px · Sample artwork</small></div></div><div class="view-group" role="group" aria-label="Preview mode"><button data-mode="after" class="active">Distressed</button><button data-mode="before">Original</button><button data-mode="split">Compare</button></div></div>
+  <div class="canvas-area" id="dropzone">
+    <div class="canvas-grid"></div>
+    <div class="canvas-scroll" id="canvasScroll"><div class="art-board" id="artBoard"><canvas id="preview" aria-label="Distressed artwork preview"></canvas><div id="splitLine" hidden><div class="split-handle">‹ ›</div></div><div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div></div></div>
+    <div class="drop-overlay" id="dropOverlay">Drop PNG artwork here</div>
+    <div class="canvas-label"><span class="dot"></span> <span id="canvasState">LIVE PREVIEW</span></div>
+    <div class="zoom-controls"><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomFit" title="Reset zoom to fit">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button></div>
+  </div>
+  <div class="stage-footer"><div class="bg-group"><small>GARMENT</small><button class="swatch active" data-bg="#212321" style="--swatch:#212321" title="Charcoal" aria-label="Charcoal"></button><button class="swatch" data-bg="#f3ede0" style="--swatch:#f3ede0" title="Cream" aria-label="Cream"></button><button class="swatch" data-bg="#55624a" style="--swatch:#55624a" title="Olive" aria-label="Olive"></button><button class="swatch" data-bg="#713a37" style="--swatch:#713a37" title="Burgundy" aria-label="Burgundy"></button><button class="swatch" data-bg="#243c50" style="--swatch:#243c50" title="Navy" aria-label="Navy"></button><button class="swatch checker" data-bg="transparent" title="Transparent" aria-label="Transparent checkerboard"></button><input type="color" id="bgColor" value="#212321" aria-label="Custom garment color" title="Custom garment color"></div><div class="stage-note" id="stageNote">Background is preview only.</div></div>
+</section>
+<aside class="inspector" aria-label="Distress settings">
+  <div class="inspector-head"><div class="section-title"><h2>Adjustments</h2><button class="plain" id="resetBtn">Reset</button></div><p>Fine-tune the selected mask.</p></div>
+  <div class="selected"><canvas id="selectedThumb" width="244" height="136"></canvas><div><strong id="selectedName"></strong><small id="selectedCategory"></small></div><button id="selectedStar" class="plain star" title="Favorite texture" aria-label="Favorite texture">☆</button></div>
+  <div class="adjust-content">
+  <div class="control"><div class="control-head"><label for="density">Density</label><output id="densityVal">45%</output></div><input type="range" id="density" min="0" max="100" step="1" value="45"><div class="range-labels"><span>Subtle</span><span>Heavy</span></div></div>
+  <div class="control"><div class="control-head"><label for="scale">Texture scale</label><output id="scaleVal">100%</output></div><input type="range" id="scale" min="25" max="250" step="5" value="100"><div class="range-labels"><span>Fine</span><span>Coarse</span></div></div>
+  <div class="control"><div class="control-head"><label for="rotation">Rotation</label><output id="rotationVal">0°</output></div><input type="range" id="rotation" min="-180" max="180" step="5" value="0"></div>
+  <div class="control"><div class="control-head"><label for="softness">Edge softness</label><output id="softnessVal">10%</output></div><input type="range" id="softness" min="0" max="100" step="5" value="10"><div class="range-labels"><span>Crisp</span><span>Soft</span></div></div>
+  <div class="control custom-only" id="invertRow" hidden><label><input type="checkbox" id="invert"> Remove light areas instead</label></div>
+  <button class="secondary wide" id="randomBtn"><svg viewBox="0 0 24 24"><path d="M3 6h3c5 0 6 12 12 12h3m-5-5 5 5-5 5M3 18h3c2.1 0 3.5-2.2 5-5m2-4c1.6-2 2.8-3 5-3h3m-5-5 5 5-5 5"/></svg> Randomize variation</button>
+  <div class="coverage"><div><span>Ink removed</span><strong id="coverage">—</strong></div><div class="coverage-bar"><span id="coverageBar"></span></div><small>Estimated from preview</small></div>
+  </div>
+  <div class="export-settings"><h3>Export settings</h3><div><span>Format</span><strong>Transparent PNG</strong></div><div><span>Dimensions</span><strong id="exportDimensions">3000 × 3000</strong></div><label for="dpi"><span>DPI metadata</span><select id="dpi"><option value="300">300 DPI</option><option value="600">600 DPI</option><option value="150">150 DPI</option><option value="72">72 DPI</option><option value="original">Original / default</option></select></label><button class="primary wide" id="exportBtn2"><svg viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/></svg> Export artwork</button><small>Original pixel size · Artwork stays on your device.</small></div>
+</aside>
+</main>
+<div class="toast" role="status" id="toast"></div>
+<script src="textures.js"></script><script src="app.js"></script>
+</body></html>
