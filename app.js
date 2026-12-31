@@ -208,5 +208,11 @@ document.addEventListener("dragover",e=>e.preventDefault());document.addEventLis
 let dragging=false;function shiftSplit(e){const b=$("artBoard").getBoundingClientRect();settings.split=clamp((e.clientX-b.left)/b.width,.03,.97);drawPreview()}
 $("artBoard").addEventListener("pointerdown",e=>{if(settings.mode==="split"){dragging=true;$("artBoard").setPointerCapture(e.pointerId);shiftSplit(e)}});$("artBoard").addEventListener("pointermove",e=>{if(dragging)shiftSplit(e)});$("artBoard").addEventListener("pointerup",()=>dragging=false);$("artBoard").addEventListener("pointercancel",()=>dragging=false);
 if("ResizeObserver" in window)new ResizeObserver(fit).observe($("canvasScroll"));else window.addEventListener("resize",fit);
+window.getDistressed=()=>{
+ const w=source.naturalWidth||source.width,h=source.naturalHeight||source.height,c=makeCanvas(w,h),g=c.getContext("2d");
+ g.drawImage(source,0,0,w,h);applyTexture(g,w,h,settings.preset,{...settings});
+ return {img:c,name:sourceName.replace(/\.png$/i,"")+" · "+settings.preset.name,dpi:sourceDpi?.x*.0254||300};
+};
+window.pngTools={crc32,dpiChunk,parseDpi,toast};
 fillCategories();syncControls();renderSelected();setSource(sampleArtwork(),sourceName,null,true);renderGrid();
 })();

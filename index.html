@@ -1,12 +1,14 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#141514"><title>Distress Studio — Apparel Texture Editor</title><meta name="description" content="Apply original distress texture masks to print-ready artwork and export transparent PNGs."><link rel="stylesheet" href="styles.css"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#141514"><title>Distress Studio — Apparel Texture Editor</title><meta name="description" content="Apply original distress texture masks to print-ready artwork and export transparent PNGs."><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="studio.css"></head>
 <body>
 <header class="topbar">
-  <div class="brand"><div class="brandmark"><svg viewBox="0 0 32 32" width="29" height="29" fill="none"><path d="M6 7h11l9 9-9 9H6V7Z" stroke="currentColor" stroke-width="2.3"/><path d="m12 6 6 21M5 14l23 4M8 24l15-15" stroke="currentColor" stroke-width="1.6"/></svg></div><div><strong>distress<span>studio.</span></strong><small>PRINT TEXTURE EDITOR</small></div></div>
+  <div class="brand"><div class="brandmark"><svg viewBox="0 0 32 32" width="29" height="29" fill="none"><path d="M6 7h11l9 9-9 9H6V7Z" stroke="currentColor" stroke-width="2.3"/><path d="m12 6 6 21M5 14l23 4M8 24l15-15" stroke="currentColor" stroke-width="1.6"/></svg></div><div><strong>distress<span>studio.</span></strong><small>DTF PRINT TOOLS</small></div></div>
+  <nav><button id="editTab" aria-pressed="true">Distress</button><button id="gangTab" aria-pressed="false">Gang Sheets</button></nav>
+  <select id="look" aria-label="Workspace style" title="Workspace style"><option value="press">Press · Lime</option><option value="oxide">Graphite · Orange</option><option value="light">Paper · Blue</option></select>
   <div class="topactions"><button class="ghost" id="uploadBtn"><svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg><span>Upload PNG</span></button><button class="primary" id="exportBtn"><svg viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span>Export PNG</span></button></div>
   <input id="artInput" type="file" accept="image/png,.png" hidden>
-</header>
-<main class="workspace">
+<div id="sheetActions" hidden><button class="ghost" id="loadFiles">+ PNGs</button><button class="primary" id="saveSheet">Export PDF</button></div></header>
+<main class="workspace" id="editor">
 <aside class="library" aria-label="Texture library">
   <div class="library-head"><div class="section-title"><h1>Textures</h1><span class="count" id="totalCount">80</span></div><p>Choose a look to apply to your artwork.</p><div class="search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="Search textures" aria-label="Search textures" id="search"></div>
   <div class="filter-row"><select id="category" aria-label="Texture category"></select><button class="iconbtn favorite-filter" id="favoritesBtn" aria-label="Show favorites" title="Show favorites">☆</button></div>
@@ -37,9 +39,30 @@
   <button class="secondary wide" id="randomBtn"><svg viewBox="0 0 24 24"><path d="M3 6h3c5 0 6 12 12 12h3m-5-5 5 5-5 5M3 18h3c2.1 0 3.5-2.2 5-5m2-4c1.6-2 2.8-3 5-3h3m-5-5 5 5-5 5"/></svg> Randomize variation</button>
   <div class="coverage"><div><span>Ink removed</span><strong id="coverage">—</strong></div><div class="coverage-bar"><span id="coverageBar"></span></div><small>Estimated from preview</small></div>
   </div>
-  <div class="export-settings"><h3>Export settings</h3><div><span>Format</span><strong>Transparent PNG</strong></div><div><span>Dimensions</span><strong id="exportDimensions">3000 × 3000</strong></div><label for="dpi"><span>DPI metadata</span><select id="dpi"><option value="300">300 DPI</option><option value="600">600 DPI</option><option value="150">150 DPI</option><option value="72">72 DPI</option><option value="original">Original / default</option></select></label><button class="primary wide" id="exportBtn2"><svg viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/></svg> Export artwork</button><small>Original pixel size · Artwork stays on your device.</small></div>
+  <div class="export-settings"><h3>Export settings</h3><div><span>Format</span><strong>Transparent PNG</strong></div><div><span>Dimensions</span><strong id="exportDimensions">3000 × 3000</strong></div><label for="dpi"><span>DPI metadata</span><select id="dpi"><option value="300">300 DPI</option><option value="600">600 DPI</option><option value="150">150 DPI</option><option value="72">72 DPI</option><option value="original">Original / default</option></select></label><button class="secondary wide" id="sendSheet">Add to gang sheet</button><button class="primary wide" id="exportBtn2"><svg viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/></svg> Export artwork</button><small>Original pixel size · Artwork stays on your device.</small></div>
 </aside>
 </main>
+<main id="sheet" hidden>
+<section class="rail"><div class="section-title"><h2>Artwork</h2><span class="count" id="copies"></span></div>
+<button class="secondary wide" id="fromEditor">Add current distressed artwork</button>
+<input type="file" id="many" multiple accept="image/png,.png" hidden>
+<div id="designs"></div>
+<button class="plain" id="clear">Clear sheet</button></section>
+<section class="proof"><div class="proofbar"><strong id="size"></strong><label>Preview <select id="paper"><option value="check">Transparent</option><option value="black">Black</option><option value="white">White</option></select></label></div>
+<div id="roll"><div id="sheetBoard"></div><button id="empty"><b>+</b><strong>Add PNG artwork</strong>Drop designs here or select files</button></div>
+<div class="proofbar"><span id="px"></span><span>300 DPI</span></div></section>
+<section class="rail setup"><h2>Sheet setup</h2>
+<label>Roll width (in)<input type="number" min="0.1" max="22.5" step="any" id="widthIn" value="22.5"></label>
+<label>Minimum length (in)<input type="number" min="0" step="any" id="lengthIn" value="0"></label><small>Zero fits the artwork. Length grows as needed.</small>
+<label>Gap between prints (in)<input id="gapIn" type="number" min="0" step="any" value="0.25"></label>
+<label>Edge margin (in)<input id="edgeIn" type="number" min="0" step="any" value="0.125"></label>
+<label class="tick"><input type="checkbox" id="turn"> Allow automatic 90° rotation</label>
+<label class="tick"><input type="checkbox" id="mirror"> Mirror entire sheet</label>
+<small>Leave mirroring off if your RIP mirrors the job.</small>
+<hr><h2>White underbase</h2><label class="tick"><input type="checkbox" id="spot" checked> Include Spot_1 in PDF</label><label>White coverage (%)<input type="number" id="ink" min="1" max="100" value="100"></label><label>Choke (px at 300 DPI)<input type="number" id="choke" min="0" max="12" value="0"></label><label>White mode<select id="whiteMode"><option value="alpha">Match alpha</option><option value="solid">Solid</option></select></label><small>Choke trims the white inward. Small details can disappear. Solid covers every nonzero alpha pixel.</small><label class="tick"><input id="plate" type="checkbox"> Preview white plate only</label><hr><div id="notice" role="status"></div>
+<button class="primary wide" id="pdfBottom">Export PDF</button><button class="secondary wide" id="saveBottom">Export transparent PNG</button>
+<small>PNG exports color only. Sheet dimensions include margins. Sizes use the entire PNG, including transparent padding. Save before closing this tab.</small>
+</section></main>
 <div class="toast" role="status" id="toast"></div>
 <script src="textures.js"></script><script src="app.js"></script>
-</body></html>
+<script src="sheet.js"></script></body></html>
