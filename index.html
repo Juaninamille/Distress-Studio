@@ -61,6 +61,8 @@
 <small>Leave mirroring off if your RIP mirrors the job.</small>
 <hr><h2>White underbase</h2><label class="tick"><input type="checkbox" id="spot" checked> Include Spot_1 in PDF</label><label>White coverage (%)<input type="number" id="ink" min="1" max="100" value="100"></label><label>Choke (px at 300 DPI)<input type="number" id="choke" min="0" max="12" value="0"></label><label>White mode<select id="whiteMode"><option value="alpha">Match alpha</option><option value="solid">Solid</option></select></label><small>Choke trims the white inward. Small details can disappear. Solid covers every nonzero alpha pixel.</small><label class="tick"><input id="plate" type="checkbox"> Preview white plate only</label><hr><div id="notice" role="status"></div>
 <button class="primary wide" id="pdfBottom">Export PDF</button><button class="secondary wide" id="saveBottom">Export transparent PNG</button>
+<button class="secondary wide" id="proof">Photoshop proof · PSD / PSB</button>
+<small>Enable Spot_1 to inspect it in Photoshop → Channels. Proof has a white background. Send the original PDF to the RIP.</small>
 <small>PNG exports color only. Sheet dimensions include margins. Sizes use the entire PNG, including transparent padding. Save before closing this tab.</small>
 </section></main>
 <div class="toast" role="status" id="toast"></div>

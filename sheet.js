@@ -87,6 +87,7 @@ function refresh(){
  if(low)$('notice').className='warn';
  preview(j);
  }catch(e){$('notice').textContent=e.message;$('notice').className='warn';$('size').textContent='Check sheet setup'}
+ $('proof').disabled=!job||busy||!job.spot;
  for(let id of ['saveSheet','saveBottom','pdfBottom'])$(id).disabled=!job||busy;
 }
 function paint(g,p,x,y){
@@ -185,6 +186,33 @@ async function pdf(j){
  put('trailer\n<< /Size '+(n+1)+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');
  return new Blob(parts,{type:'application/pdf'});
 }
+// Flattened inspection copy. The fourth plane is a named spot ink, black = full ink.
+async function proof(j){
+ if(!j.spot)throw Error('Enable Include Spot_1 in PDF first.');
+ if(j.H>300000)throw Error('Proof exceeds PSB limits. Split the sheet.');
+ const large=j.H>30000, u16=v=>[v>>>8,v&255],u32=v=>[...u16(v>>>16),...u16(v&65535)];
+ const ascii=s=>Array.from(s,c=>c.charCodeAt(0));
+ const res=(id,data)=>[...ascii('8BIM'),...u16(id),0,0,...u32(data.length),...data,...(data.length%2?[0]:[])];
+ const dpi=[...u32(300*65536),0,1,0,1],name=ascii('Spot_1');
+ const resources=[...res(1005,[...dpi,...dpi]),...res(1006,[name.length,...name]),
+ ...res(1045,[...u32(name.length),...name.flatMap(u16)]),
+ ...res(1077,[...u32(1),0,0,255,255,255,255,255,255,0,0,0,0,2])];
+ const header=new Uint8Array([...ascii('8BPS'),0,large?2:1,0,0,0,0,0,0,0,4,...u32(j.H),...u32(j.W),0,8,0,3,
+ ...u32(0),...u32(resources.length),...resources,...u32(0),...(large?u32(0):[]),0,0]);
+ const planes=[[],[],[],[]],r=j.r;
+ for(let y=0;y<j.H;y+=256){
+  const h=Math.min(256,j.H-y),data=strip(j,y,h,r),mask=white(data,j.W,h+2*r,j);
+  const p=planes.map(()=>new Uint8Array(h*j.W));
+  for(let i=0,k=r*j.W;i<h*j.W;i++,k++){
+   const a=data[k*4+3]/255;
+   for(let c=0;c<3;c++)p[c][i]=Math.round(255+(data[k*4+c]-255)*a);
+   p[3][i]=255-mask[k];
+  }
+  planes.forEach((parts,c)=>parts.push(new Blob([p[c]])));
+  progress(y+h,j);await new Promise(resolve=>setTimeout(resolve,0));
+ }
+ return new Blob([header,...planes.flat()],{type:'image/vnd.adobe.photoshop'});
+}
 async function save(format){
  if(!job||busy)return;
  const j=job;busy=true;let error='';
@@ -192,11 +220,11 @@ async function save(format){
  if(!window.CompressionStream)throw Error('Use a current Chrome or Safari browser to export.');
  if(format==='pdf'&&j.H>60000&&!confirm('This PDF will have '+pageRanges(j).length+' pages. Check page spacing in the RIP. Continue?'))return;
  $('sheet').inert=true;$('saveSheet').disabled=true;progress(0,j);
- const file=format==='pdf'?await pdf(j):await png(j);
- let a=document.createElement('a');a.href=URL.createObjectURL(file);a.download='Gang-'+inch(j.W)+'x'+inch(j.H)+(format==='pdf'&&j.spot?'-Spot_1':'')+'.'+format;
+ const file=format==='pdf'?await pdf(j):format==='png'?await png(j):await proof(j);
+ let a=document.createElement('a');a.href=URL.createObjectURL(file);a.download='Gang-'+inch(j.W)+'x'+inch(j.H)+(format==='psd'?'-Spot_1-PROOF':format==='pdf'&&j.spot?'-Spot_1':'')+'.'+(format==='psd'&&j.H>30000?'psb':format);
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast('Export prepared · '+a.download)
  }catch(e){error=e.message||'Export failed. Try fewer copies.'}
  finally{busy=false;$('sheet').inert=false;$('saveSheet').textContent='Export PDF';refresh();if(error){$('notice').textContent=error;toast(error)}}
 }
-$('saveSheet').onclick=$('pdfBottom').onclick=()=>save('pdf');$('saveBottom').onclick=()=>save('png');list();
+$('proof').onclick=()=>save('psd');$('saveSheet').onclick=$('pdfBottom').onclick=()=>save('pdf');$('saveBottom').onclick=()=>save('png');list();
 })();
