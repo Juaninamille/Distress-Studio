@@ -77,11 +77,11 @@ function setSource(img,name,meta,sample=false){
  $("preview").width=previewSource.width;$("preview").height=previewSource.height;previewAfter.width=previewSource.width;previewAfter.height=previewSource.height;
  fit();render();if($("artThumbs").checked)renderGrid();
 }
-function render(){
+function render(){ $("editCutReport").textContent="";
  if(!previewSource)return;
  const w=previewSource.width,h=previewSource.height;
  afterCtx.clearRect(0,0,w,h);afterCtx.drawImage(previewSource,0,0);applyTexture(afterCtx,w,h,settings.preset,settings);
- const data=afterCtx.getImageData(0,0,w,h).data;let alpha=0;for(let i=3;i<data.length;i+=4)alpha+=data[i];
+ press.canvas(afterCtx,w,h,+$("editCut").value); const data=afterCtx.getImageData(0,0,w,h).data;let alpha=0;for(let i=3;i<data.length;i+=4)alpha+=data[i];
  const removed=originalAlpha?clamp((originalAlpha-alpha)/originalAlpha*100,0,100):0;
  $("coverage").textContent=removed.toFixed(1)+"%";$("coverageBar").style.width=removed+"%";
  drawPreview();
@@ -183,9 +183,10 @@ async function exportFile(){
  if(!source||exporting)return;exporting=true;const buttons=[$("exportBtn"),$("exportBtn2")],old=buttons.map(b=>b.innerHTML);buttons.forEach(b=>{b.disabled=true;b.textContent="Exporting…"});
  try{
    await new Promise(r=>setTimeout(r,50));let w=source.width||source.naturalWidth,h=source.height||source.naturalHeight,c=makeCanvas(w,h),g=c.getContext("2d");g.drawImage(source,0,0,w,h);applyTexture(g,w,h,settings.preset,{...settings});
+   const cleaned=press.canvas(g,w,h,+$("editCut").value);
    const encoded=await new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error("Export failed. Try a smaller artwork.")),"image/png"));
    const blob=await withDpi(encoded,$("dpi").value),url=URL.createObjectURL(blob),link=document.createElement("a");
-   link.href=url;link.download=sourceName.replace(/\.png$/i,"")+"-"+settings.preset.name.toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-distressed.png";document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);c.width=c.height=1;toast("Export ready — "+w+" × "+h+" transparent PNG.");
+   link.href=url;link.download=sourceName.replace(/\.png$/i,"")+"-"+settings.preset.name.toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-distressed.png";document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);c.width=c.height=1;$("editCutReport").textContent=cleaned.toLocaleString()+" cleaned · 0 partial pixels";toast("Export ready — "+w+" × "+h+" transparent PNG.");
  }catch(e){toast(e.message||"Export failed. Try smaller artwork.")}
  finally{exporting=false;buttons.forEach((b,i)=>{b.disabled=false;b.innerHTML=old[i]})}
 }
@@ -208,7 +209,7 @@ document.addEventListener("dragover",e=>e.preventDefault());document.addEventLis
 let dragging=false;function shiftSplit(e){const b=$("artBoard").getBoundingClientRect();settings.split=clamp((e.clientX-b.left)/b.width,.03,.97);drawPreview()}
 $("artBoard").addEventListener("pointerdown",e=>{if(settings.mode==="split"){dragging=true;$("artBoard").setPointerCapture(e.pointerId);shiftSplit(e)}});$("artBoard").addEventListener("pointermove",e=>{if(dragging)shiftSplit(e)});$("artBoard").addEventListener("pointerup",()=>dragging=false);$("artBoard").addEventListener("pointercancel",()=>dragging=false);
 if("ResizeObserver" in window)new ResizeObserver(fit).observe($("canvasScroll"));else window.addEventListener("resize",fit);
-window.getDistressed=()=>{
+$("editCut").onchange=()=>{$("editCutReport").textContent="";render()};window.getDistressed=()=>{
  const w=source.naturalWidth||source.width,h=source.naturalHeight||source.height,c=makeCanvas(w,h),g=c.getContext("2d");
  g.drawImage(source,0,0,w,h);applyTexture(g,w,h,settings.preset,{...settings});
  return {img:c,name:sourceName.replace(/\.png$/i,"")+" · "+settings.preset.name,dpi:sourceDpi?.x*.0254||300};

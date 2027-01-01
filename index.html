@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#141514"><title>Distress Studio — Apparel Texture Editor</title><meta name="description" content="Apply original distress texture masks to print-ready artwork and export transparent PNGs."><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="studio.css"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#141514"><title>Distress Studio — DTF &amp; UV</title><meta name="description" content="Prepare distressed artwork, DTF gang sheets and UV sticker spot channels."><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="studio.css"></head>
 <body>
 <header class="topbar">
-  <div class="brand"><div class="brandmark"><svg viewBox="0 0 32 32" width="29" height="29" fill="none"><path d="M6 7h11l9 9-9 9H6V7Z" stroke="currentColor" stroke-width="2.3"/><path d="m12 6 6 21M5 14l23 4M8 24l15-15" stroke="currentColor" stroke-width="1.6"/></svg></div><div><strong>distress<span>studio.</span></strong><small>DTF PRINT TOOLS</small></div></div>
-  <nav><button id="editTab" aria-pressed="true">Distress</button><button id="gangTab" aria-pressed="false">Gang Sheets</button></nav>
+  <div class="brand"><div class="brandmark">DS<svg viewBox="0 0 32 32" width="29" height="29" fill="none"><path d="M6 7h11l9 9-9 9H6V7Z" stroke="currentColor" stroke-width="2.3"/><path d="m12 6 6 21M5 14l23 4M8 24l15-15" stroke="currentColor" stroke-width="1.6"/></svg></div><div><strong>DISTRESS <span>STUDIO</span></strong><small>PRINT TOOLS</small></div></div>
+  <nav><button id="editTab" aria-pressed="true">Distress</button><button id="gangTab" aria-pressed="false">Gang Sheets</button><button id="uvTab" aria-pressed="false">UV Raised Stickers</button></nav>
   <select id="look" aria-label="Workspace style" title="Workspace style"><option value="press">Press · Lime</option><option value="oxide">Graphite · Orange</option><option value="light">Paper · Blue</option></select>
   <div class="topactions"><button class="ghost" id="uploadBtn"><svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg><span>Upload PNG</span></button><button class="primary" id="exportBtn"><svg viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span>Export PNG</span></button></div>
   <input id="artInput" type="file" accept="image/png,.png" hidden>
@@ -30,7 +30,7 @@
 <aside class="inspector" aria-label="Distress settings">
   <div class="inspector-head"><div class="section-title"><h2>Adjustments</h2><button class="plain" id="resetBtn">Reset</button></div><p>Fine-tune the selected mask.</p></div>
   <div class="selected"><canvas id="selectedThumb" width="244" height="136"></canvas><div><strong id="selectedName"></strong><small id="selectedCategory"></small></div><button id="selectedStar" class="plain star" title="Favorite texture" aria-label="Favorite texture">☆</button></div>
-  <div class="adjust-content">
+  <div class="adjust-content"><div class="safe"><strong>DTF · Hard alpha</strong><label>Cutoff <select id="editCut"><option value="1">1%</option><option value="10">10%</option><option value="25">25%</option><option value="40">40%</option><option value="50" selected>50%</option><option value="60">60%</option><option value="75">75%</option><option value="90">90%</option><option value="100">100%</option></select></label><small>Below cutoff clears. Remaining pixels print solid.</small><output id="editCutReport" role="status"></output></div>
   <div class="control"><div class="control-head"><label for="density">Density</label><output id="densityVal">45%</output></div><input type="range" id="density" min="0" max="100" step="1" value="45"><div class="range-labels"><span>Subtle</span><span>Heavy</span></div></div>
   <div class="control"><div class="control-head"><label for="scale">Texture scale</label><output id="scaleVal">100%</output></div><input type="range" id="scale" min="25" max="250" step="5" value="100"><div class="range-labels"><span>Fine</span><span>Coarse</span></div></div>
   <div class="control"><div class="control-head"><label for="rotation">Rotation</label><output id="rotationVal">0°</output></div><input type="range" id="rotation" min="-180" max="180" step="5" value="0"></div>
@@ -51,7 +51,7 @@
 <section class="proof"><div class="proofbar"><strong id="size"></strong><label>Preview <select id="paper"><option value="check">Transparent</option><option value="black">Black</option><option value="white">White</option></select></label></div>
 <div id="roll"><div id="sheetBoard"></div><button id="empty"><b>+</b><strong>Add PNG artwork</strong>Drop designs here or select files</button></div>
 <div class="proofbar"><span id="px"></span><span>300 DPI</span></div></section>
-<section class="rail setup"><h2>Sheet setup</h2>
+<section class="rail setup"><h2>Sheet setup</h2><div class="safe"><strong>DTF · Hard alpha</strong><label>Cutoff <select id="gangCut"><option value="1">1%</option><option value="10">10%</option><option value="25">25%</option><option value="40">40%</option><option value="50" selected>50%</option><option value="60">60%</option><option value="75">75%</option><option value="90">90%</option><option value="100">100%</option></select></label><small>Below cutoff clears. Remaining pixels print solid.</small><output id="gangCutReport" role="status"></output></div>
 <label>Roll width (in)<input type="number" min="0.1" max="22.5" step="any" id="widthIn" value="22.5"></label>
 <label>Minimum length (in)<input type="number" min="0" step="any" id="lengthIn" value="0"></label><small>Zero fits the artwork. Length grows as needed.</small>
 <label>Gap between prints (in)<input id="gapIn" type="number" min="0" step="any" value="0.25"></label>
@@ -59,12 +59,36 @@
 <label class="tick"><input type="checkbox" id="turn"> Allow automatic 90° rotation</label>
 <label class="tick"><input type="checkbox" id="mirror"> Mirror entire sheet</label>
 <small>Leave mirroring off if your RIP mirrors the job.</small>
-<hr><h2>White underbase</h2><label class="tick"><input type="checkbox" id="spot" checked> Include Spot_1 in PDF</label><label>White coverage (%)<input type="number" id="ink" min="1" max="100" value="100"></label><label>Choke (px at 300 DPI)<input type="number" id="choke" min="0" max="12" value="0"></label><label>White mode<select id="whiteMode"><option value="alpha">Match alpha</option><option value="solid">Solid</option></select></label><small>Choke trims the white inward. Small details can disappear. Solid covers every nonzero alpha pixel.</small><label class="tick"><input id="plate" type="checkbox"> Preview white plate only</label><hr><div id="notice" role="status"></div>
+<hr><h2>White underbase</h2><label class="tick"><input type="checkbox" id="spot" checked> Include Spot_1</label><label>Solid white (%)<input type="number" id="ink" disabled title="Locked to solid white for DTF" min="1" max="100" value="100"></label><label>Choke (px at 300 DPI)<input type="number" id="choke" min="0" max="12" value="0"></label><label>White mode<select disabled id="whiteMode"><option value="alpha">Binary alpha</option><option value="solid">Solid</option></select></label><small>Choke trims the white inward. Small details can disappear.</small><label class="tick"><input id="plate" type="checkbox"> Preview white plate only</label><hr><div id="notice" role="status"></div>
 <button class="primary wide" id="pdfBottom">Export PDF</button><button class="secondary wide" id="saveBottom">Export transparent PNG</button>
-<button class="secondary wide" id="proof">Photoshop proof · PSD / PSB</button>
+<button class="secondary wide" id="dtfTiff">TIFF · Spot_1</button><button class="secondary wide" id="proof">Photoshop proof · PSD / PSB</button>
 <small>Enable Spot_1 to inspect it in Photoshop → Channels. Proof has a white background. Send the original PDF to the RIP.</small>
 <small>PNG exports color only. Sheet dimensions include margins. Sizes use the entire PNG, including transparent padding. Save before closing this tab.</small>
 </section></main>
+<main id="uv" hidden>
+<section class="rail"><h2>Sticker artwork</h2>
+<button class="primary wide" id="pickUV">+ Open PNG</button><input id="uvFile" type="file" accept="image/png" hidden>
+<button class="secondary wide" id="fromUV">Use current distressed artwork</button>
+<strong id="uvName">No artwork loaded</strong>
+<label>Width (in)<input id="uw" type="number" step="any" min=".01" value="3"></label>
+<label>Height (in)<input id="uh" type="number" step="any" min=".01" value="3"></label>
+<small id="uvInfo">Aspect ratio locked · 300 DPI</small>
+<hr><h2>Printer preset</h2>
+<select id="presets" aria-label="Saved UV presets"></select>
+<input type="text" id="presetName" placeholder="New preset name" aria-label="New preset name" maxlength="50">
+<button id="savePreset" class="secondary wide">Save settings on this device</button>
+<small>Confirm channel names in your RIP. Use its print mode to set pass count, layer order and relief.</small></section>
+<section class="proof"><div class="proofbar"><strong>Plate preview</strong><select id="uvView" aria-label="Preview channel"></select></div>
+<div id="uvStage"><canvas id="uvCanvas" hidden></canvas><button id="dropUV">Drop a transparent PNG here</button></div>
+<div class="proofbar"><span id="uvStatus" role="status">Single sticker · 300 DPI</span></div></section>
+<section class="rail"><h2>UV separations</h2>
+<label class="tick"><input type="checkbox" id="uvBinary" checked> Hard edges · 50% cutoff</label>
+<div id="inks"></div>
+<small>Each plate follows the artwork by default. For selective effects, load a matching black-and-white PNG. White selects ink, black or clear removes it. Masks are clipped to the artwork.</small>
+<button class="primary wide" id="uvWrite">Export spot TIFF</button>
+<small>RGB on white plus named spot channels. Confirm blank areas stay ink-free in the RIP.</small></section>
+</main>
+<div id="uvActions" hidden><button class="primary" id="uvTop">Export TIFF</button></div>
 <div class="toast" role="status" id="toast"></div>
-<script src="textures.js"></script><script src="app.js"></script>
-<script src="sheet.js"></script></body></html>
+<script src="print.js"></script><script src="textures.js"></script><script src="app.js"></script>
+<script src="sheet.js"></script><script src="uv.js"></script></body></html>

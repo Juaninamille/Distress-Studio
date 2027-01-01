@@ -3,15 +3,15 @@
 const $=id=>document.getElementById(id),{crc32,dpiChunk,parseDpi,toast}=window.pngTools;
 const make=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
 let art=[],job,busy=false;
-function switchTab(g){
+function switchTab(g){ $('uv').hidden=true;$('uvActions').hidden=true;$('uvTab').setAttribute('aria-pressed',false);
  $('editor').hidden=document.querySelector('.topactions').hidden=g;
  $('sheet').hidden=$('sheetActions').hidden=!g;
  $('editTab').setAttribute('aria-pressed',!g);$('gangTab').setAttribute('aria-pressed',g);
  if(g) refresh();window.scrollTo(0,0);
 }
 $('editTab').onclick=()=>switchTab(false);$('gangTab').onclick=()=>switchTab(true);
-$('look').onchange=()=>{document.documentElement.dataset.look=$('look').value;try{localStorage.setItem('press-style',$('look').value)}catch{}};
-try{$('look').value=localStorage.getItem('press-style')||'press'}catch{}$('look').onchange();
+$('look').onchange=()=>{document.documentElement.dataset.look=$('look').value;try{localStorage.setItem('press-style-v3',$('look').value)}catch{}};
+try{$('look').value=localStorage.getItem('press-style-v3')||'oxide'}catch{}$('look').onchange();
 function add({img,name,dpi}){
  const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;
  const pitch=dpi>=25&&dpi<=2400?dpi:300;
@@ -58,7 +58,7 @@ function layout(){
  function read(id){let f=$(id);if(!f.value||!f.validity.valid||!Number.isFinite(+f.value))throw Error('Check '+f.parentElement.firstChild.textContent.trim()+'.');return +f.value}
  const W=Math.round(read('widthIn')*300),m=Math.round(read('edgeIn')*300),gap=Math.round(read('gapIn')*300),min=Math.ceil(read('lengthIn')*300),inside=W-2*m;
  if(inside<1)throw Error('Margins leave no printable width.');
- const opts={W,m,gap,mirror:$('mirror').checked,spot:$('spot').checked,ink:read('ink')/100,r:read('choke'),solid:$('whiteMode').value==='solid'};
+ const opts={cut:read("gangCut"),W,m,gap,mirror:$('mirror').checked,spot:$('spot').checked,ink:read('ink')/100,r:read('choke'),solid:$('whiteMode').value==='solid'};
  const rows=[],pieces=[];let y=m;
  const sorted=art.map(a=>{let [w,h]=dims(a),rot=a.rot;
  if($('turn').checked&&h<=inside&&(w>inside||Math.floor((inside+gap)/(h+gap))/w>Math.floor((inside+gap)/(w+gap))/h)){[w,h]=[h,w];rot=!rot}
@@ -73,7 +73,7 @@ function layout(){
  if(!Number.isSafeInteger(H)||H>2147483647)throw Error('Length exceeds PNG limits.');
  return {...opts,H,pieces,rows};
 }
-function refresh(){
+function refresh(){ $('gangCutReport').textContent='';
  $('copies').textContent=art.reduce((s,a)=>s+a.qty,0)+' prints';
  $('empty').hidden=!!art.length;$('sheetBoard').hidden=true;job=null;
  $('size').textContent='Sheet preview';$('px').textContent='Transparent background';
@@ -87,7 +87,7 @@ function refresh(){
  if(low)$('notice').className='warn';
  preview(j);
  }catch(e){$('notice').textContent=e.message;$('notice').className='warn';$('size').textContent='Check sheet setup'}
- $('proof').disabled=!job||busy||!job.spot;
+ $('dtfTiff').disabled=$('proof').disabled=!job||busy||!job.spot;
  for(let id of ['saveSheet','saveBottom','pdfBottom'])$(id).disabled=!job||busy;
 }
 function paint(g,p,x,y){
@@ -116,7 +116,7 @@ function preview(j){
  if(cache.has(key)){let a=cache.get(key);c.width=a.width;c.height=a.height;c.getContext('2d').drawImage(a,0,0);return}
  let s=Math.min(1,1000/Math.max(p.w,p.h));c.width=Math.max(1,Math.round(p.w*s));c.height=Math.max(1,Math.round(p.h*s));
  const g=c.getContext('2d',{willReadFrequently:true});g.scale(c.width/p.w,c.height/p.h);paint(g,p,0,0);
- if($('plate').checked){const data=g.getImageData(0,0,c.width,c.height),mask=white(data.data,c.width,c.height,{...j,r:Math.round(s*j.r)});for(let i=0;i<mask.length;i++){data.data.fill(255,i*4,i*4+3);data.data[i*4+3]=mask[i]}g.putImageData(data,0,0)}
+ press.canvas(g,c.width,c.height,j.cut);if($('plate').checked){const data=g.getImageData(0,0,c.width,c.height),mask=white(data.data,c.width,c.height,{...j,r:Math.round(s*j.r)});for(let i=0;i<mask.length;i++){data.data.fill(255,i*4,i*4+3);data.data[i*4+3]=mask[i]}g.putImageData(data,0,0)}
  cache.set(key,c);
  }
  observer=new IntersectionObserver(entries=>{for(let e of entries){let c=e.target;if(e.isIntersecting)draw(c,c.p);else if(cache.get(c.p.a)!==c)c.width=c.height=1}},{rootMargin:'300px'});
@@ -135,7 +135,7 @@ function strip(j,y,h,r){
  if(!g)throw Error('Canvas memory unavailable. Try a smaller job.');
  if(j.mirror){g.translate(j.W,0);g.scale(-1,1)}
  for(const p of j.pieces){if(p.y>=y+h+r)break;if(p.y+p.h>y-r)paint(g,p,p.x,p.y-y+r)}
- const data=g.getImageData(0,0,c.width,c.height).data;c.width=c.height=1;return data;
+ const data=g.getImageData(0,0,c.width,c.height).data;j.cleaned=(j.cleaned||0)+press.binary(data.subarray(r*j.W*4,(h+r)*j.W*4),j.cut);if(r){press.binary(data.subarray(0,r*j.W*4),j.cut);press.binary(data.subarray((h+r)*j.W*4),j.cut)}c.width=c.height=1;return data;
 }
 function progress(y,j){$('saveSheet').textContent=Math.round(100*y/j.H)+'%';$('notice').textContent='Exporting · '+Math.round(100*y/j.H)+'%'}
 async function png(j){
@@ -188,7 +188,7 @@ async function pdf(j){
 }
 // Flattened inspection copy. The fourth plane is a named spot ink, black = full ink.
 async function proof(j){
- if(!j.spot)throw Error('Enable Include Spot_1 in PDF first.');
+ if(!j.spot)throw Error('Enable Spot_1 first.');
  if(j.H>300000)throw Error('Proof exceeds PSB limits. Split the sheet.');
  const large=j.H>30000, u16=v=>[v>>>8,v&255],u32=v=>[...u16(v>>>16),...u16(v&65535)];
  const ascii=s=>Array.from(s,c=>c.charCodeAt(0));
@@ -215,16 +215,16 @@ async function proof(j){
 }
 async function save(format){
  if(!job||busy)return;
- const j=job;busy=true;let error='';
+ const j=job;j.cleaned=0;let sent=false;busy=true;let error='';
  try{
  if(!window.CompressionStream)throw Error('Use a current Chrome or Safari browser to export.');
  if(format==='pdf'&&j.H>60000&&!confirm('This PDF will have '+pageRanges(j).length+' pages. Check page spacing in the RIP. Continue?'))return;
  $('sheet').inert=true;$('saveSheet').disabled=true;progress(0,j);
- const file=format==='pdf'?await pdf(j):format==='png'?await png(j):await proof(j);
+ const file=format==='tif'?await press.tiff(j.W,j.H,['Spot_1'],(y,h)=>{const r=j.r,d=strip(j,y,h,r);return {rgba:d.subarray(4*j.W*r),plates:[white(d,j.W,h+2*r,j).subarray(j.W*r)]}},y=>progress(y,j)):format==='pdf'?await pdf(j):format==='png'?await png(j):await proof(j);
  let a=document.createElement('a');a.href=URL.createObjectURL(file);a.download='Gang-'+inch(j.W)+'x'+inch(j.H)+(format==='psd'?'-Spot_1-PROOF':format==='pdf'&&j.spot?'-Spot_1':'')+'.'+(format==='psd'&&j.H>30000?'psb':format);
- document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast('Export prepared · '+a.download)
+ document.body.append(a);a.click();sent=true;a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast('Export prepared · '+a.download)
  }catch(e){error=e.message||'Export failed. Try fewer copies.'}
- finally{busy=false;$('sheet').inert=false;$('saveSheet').textContent='Export PDF';refresh();if(error){$('notice').textContent=error;toast(error)}}
+ finally{busy=false;$('sheet').inert=false;$('saveSheet').textContent='Export PDF';refresh();if(sent&&job&&job.cut===j.cut)$('gangCutReport').textContent=j.cleaned.toLocaleString()+' cleaned · 0 partial pixels';if(error){$('notice').textContent=error;toast(error)}}
 }
-$('proof').onclick=()=>save('psd');$('saveSheet').onclick=$('pdfBottom').onclick=()=>save('pdf');$('saveBottom').onclick=()=>save('png');list();
+window.press.erode=white;$('dtfTiff').onclick=()=>save('tif');$('proof').onclick=()=>save('psd');$('saveSheet').onclick=$('pdfBottom').onclick=()=>save('pdf');$('saveBottom').onclick=()=>save('png');list();
 })();
